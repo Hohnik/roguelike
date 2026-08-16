@@ -1,0 +1,10 @@
+[project]
+name = "roguelike-dnd"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.13"
+dependencies = [
+    "numpy>=2.5.2",
+    "pygame>=2.6.1",
+    "tcod>=21.2.1",
+]
