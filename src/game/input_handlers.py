@@ -1,47 +1,65 @@
+import actions as _actions
+import engine as _engine
 import tcod.event
-from actions import Action, EscapeAction, MovementAction
 
 
-class EventHandler(tcod.event.EventDispatch[Action]):
-    def ev_quit(self, event: tcod.event.Quit) -> Action | None:
-        raise SystemExit()
+class EventHandler:
+    def __init__(self, engine: "_engine.Engine"):
+        self.engine: _engine.Engine = engine
 
-    def ev_keydown(self, event: tcod.event.KeyDown) -> Action | None:
-        action: Action | None = None
+    def handle_events(self) -> None:
+        for event in tcod.event.wait():
+            action: _actions.Action | None = self.dispatch(event)
 
-        key = event.sym
+            if action is None:
+                continue
+
+            action.perform()
+
+            self.engine.handle_enemy_turns()
+            self.engine.update_fov()  # Update the FOV before the players next action.
+
+    def dispatch(self, event: tcod.event.Event) -> "_actions.Action | None":
+        """Turn an event into an action, or None if the event isn't handled."""
+        match event:
+            case tcod.event.Quit():
+                raise SystemExit()
+            case tcod.event.KeyDown(sym=key):
+                return self.keydown(key)
+            case _:
+                return None
+
+    def keydown(self, key: tcod.event.KeySym) -> "_actions.Action | None":
+        action: _actions.Action | None = None
+        player = self.engine.player
 
         if (
             key == tcod.event.KeySym.UP
             or key == tcod.event.KeySym.W
             or key == tcod.event.KeySym.K
         ):
-            action = MovementAction(dx=0, dy=-1)
+            action = _actions.BumpAction(player, dx=0, dy=-1)
         elif (
             key == tcod.event.KeySym.DOWN
             or key == tcod.event.KeySym.S
             or key == tcod.event.KeySym.J
         ):
-            action = MovementAction(dx=0, dy=1)
+            action = _actions.BumpAction(player, dx=0, dy=1)
         elif (
             key == tcod.event.KeySym.LEFT
             or key == tcod.event.KeySym.A
             or key == tcod.event.KeySym.H
         ):
-            action = MovementAction(dx=-1, dy=0)
+            action = _actions.BumpAction(player, dx=-1, dy=0)
         elif (
             key == tcod.event.KeySym.RIGHT
             or key == tcod.event.KeySym.D
             or key == tcod.event.KeySym.L
         ):
-            action = MovementAction(dx=1, dy=0)
+            action = _actions.BumpAction(player, dx=1, dy=0)
 
         elif key == tcod.event.KeySym.ESCAPE:
-            action = EscapeAction()
+            action = _actions.EscapeAction(player)
 
         # No valid key was pressed
         return action
-
-    def ev_pixelsizechanged(self, event): ...
-
-    def ev_clipboardupdate(self, event: tcod.event.ClipboardUpdate): ...

@@ -1,7 +1,7 @@
-from collections.abc import Iterable
-from typing import Union
+from collections.abc import Iterable, Iterator
 
-import entity
+import engine as _engine
+import entity as _entity
 import numpy as np  # type: ignore
 import tile_types
 from tcod.console import Console
@@ -9,30 +9,46 @@ from tcod.console import Console
 
 class GameMap:
     def __init__(
-        self, width: int, height: int, entities: Iterable["entity.Entity"] = ()
+        self,
+        engine: "_engine.Engine",
+        width: int,
+        height: int,
+        entities: Iterable["_entity.Entity"] = (),
     ):
-        self.width, self.height = width, height
-        self.entities = set(entities)
-        self.tiles = np.full((width, height), fill_value=tile_types.wall, order="F")
+        self.engine: _engine.Engine = engine
+        self.width: int = width
+        self.height: int = height
+        self.entities: set[_entity.Entity] = set(entities)
+        self.tiles: np.ndarray = np.full(
+            (width, height), fill_value=tile_types.wall, order="F"
+        )
 
-        self.visible = np.full(
+        self.visible: np.ndarray = np.full(
             (width, height), fill_value=False, order="F"
         )  # Tiles the player can currently see
-        self.explored = np.full(
+        self.explored: np.ndarray = np.full(
             (width, height), fill_value=False, order="F"
         )  # Tiles the player has seen before
 
+    @property
+    def actors(self) -> Iterator["_entity.Actor"]:
+        """Iterate over this maps living actors."""
+        yield from (
+            entity
+            for entity in self.entities
+            if isinstance(entity, "_entity.Actor") and entity.is_alive
+        )
+
     def get_blocking_entity_at_location(
         self, location_x: int, location_y: int
-    ) -> Union["entity.Entity", None]:
-        for _entity in self.entities:
+    ) -> "_entity.Entity | None":
+        for entity in self.entities:
             if (
-                _entity.blocks_movement
-                and _entity.x == location_x
-                and _entity.y == location_y
+                entity.blocks_movement
+                and entity.x == location_x
+                and entity.y == location_y
             ):
-                return _entity
-
+                return entity
         return None
 
     def in_bounds(self, x: int, y: int) -> bool:
@@ -53,9 +69,9 @@ class GameMap:
             default=tile_types.SHROUD,
         )
 
-        for _entity in self.entities:
+        for entity in self.entities:
             # Only print entities that are in the FOV
-            if self.visible[_entity.x, _entity.y]:
-                console.print(
-                    x=_entity.x, y=_entity.y, string=_entity.char, fg=_entity.color
+            if self.visible[entity.x, entity.y]:
+                _ = console.print(
+                    x=entity.x, y=entity.y, text=entity.char, fg=entity.color
                 )

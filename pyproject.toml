@@ -8,3 +8,9 @@ dependencies = [
     "pygame>=2.6.1",
     "tcod>=21.2.1",
 ]
+
+[tool.basedpyright]
+# main.py is run as a script from src/game, so siblings are top-level imports.
+extraPaths = ["src/game"]
+# entity <-> game_map and actions <-> engine only cycle through annotations.
+reportImportCycles = false

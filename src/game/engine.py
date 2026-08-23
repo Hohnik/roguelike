@@ -1,36 +1,24 @@
-from collections.abc import Iterable
-from typing import Any
-
-from entity import Entity
-from game_map import GameMap
-from input_handlers import EventHandler
+import entity as _entity
+import game_map as _game_map
+import input_handlers as _input_handlers
 from tcod.console import Console
 from tcod.context import Context
 from tcod.map import compute_fov
 
 
 class Engine:
-    def __init__(
-        self,
-        event_handler: EventHandler,
-        game_map: GameMap,
-        player: Entity,
-    ):
-        self.event_handler = event_handler
-        self.game_map = game_map
-        self.player = player
-        self.update_fov()
+    game_map: "_game_map.GameMap"
 
-    def handle_events(self, events: Iterable[Any]) -> None:
-        for event in events:
-            action = self.event_handler.dispatch(event)
+    def __init__(self, player: "_entity.Entity"):
+        self.event_handler: _input_handlers.EventHandler = _input_handlers.EventHandler(
+            self
+        )
+        self.player: _entity.Entity = player
 
-            if action is None:
-                continue
-
-            action.perform(self, entity=self.player)
-
-            self.update_fov()  # Update the FOV before the players next action
+    def handle_enemy_turns(self) -> None:
+        for entity in set(self.game_map.actors) - {self.player}:
+            if entity.ai:
+                entity.ai.perform()
 
     def update_fov(self) -> None:
         """Recompute the visible area based on the players point of view."""
